@@ -1,0 +1,94 @@
+[
+  {
+    "name": "[qengine] exporter or engine offline \u2014 no metrics arriving",
+    "type": "metric alert",
+    "query": "avg(last_10m):avg:qengine.active_sequences{service:qengine} < -1",
+    "message": "No qengine metrics arrived for 10 minutes: exporter dead, SSH tunnel to :9393 dropped, or qengine down. Value threshold never fires on healthy data (idle engines report 0); the no-data condition is the detector.",
+    "tags": [
+      "service:qengine",
+      "severity:critical"
+    ],
+    "options": {
+      "notify_no_data": true,
+      "no_data_timeframe": 10,
+      "thresholds": {
+        "critical": -1.0,
+        "warning": -0.5,
+        "ok": 0.0
+      }
+    }
+  },
+  {
+    "name": "[qengine] request backlog growing",
+    "type": "metric alert",
+    "query": "max(last_10m):avg:qengine.queued_requests{service:qengine} > 8",
+    "message": ">8 requests queued for 10 minutes. Engine saturated or stuck \u2014 check active sequences and prefill throughput on the qengine dashboard.",
+    "tags": [
+      "service:qengine",
+      "severity:warning"
+    ],
+    "options": {
+      "notify_no_data": false,
+      "include_tags": true,
+      "thresholds": {
+        "critical": 8.0,
+        "warning": 6.0,
+        "ok": 4.0
+      }
+    }
+  },
+  {
+    "name": "[qengine] KV cache nearly full (>90% of pool)",
+    "type": "metric alert",
+    "query": "max(last_5m):avg:qengine.kv_used_tokens{service:qengine} / avg:qengine.kv_pool_tokens{service:qengine} * 100 > 90",
+    "message": "KV pool >90% full for 5 minutes (ratio vs kv_pool_tokens, so it self-adjusts if the pool is resized). Long-context requests will stall or be evicted; consider restarting the engine or lowering max sequence length.",
+    "tags": [
+      "service:qengine",
+      "severity:warning"
+    ],
+    "options": {
+      "notify_no_data": false,
+      "thresholds": {
+        "critical": 90.0,
+        "warning": 85.0,
+        "ok": 80.0
+      }
+    }
+  },
+  {
+    "name": "[qengine] GPU overheating (hottest GPU > 85C)",
+    "type": "metric alert",
+    "query": "max(last_5m):max:qengine.gpu_temperature_celsius{service:qengine} > 85",
+    "message": "Hottest GPU above 85C for 5 minutes. Throttling/shutdown imminent \u2014 check cooling and fans.",
+    "tags": [
+      "service:qengine",
+      "severity:critical"
+    ],
+    "options": {
+      "notify_no_data": false,
+      "thresholds": {
+        "critical": 85.0,
+        "warning": 78.0,
+        "ok": 70.0
+      }
+    }
+  },
+  {
+    "name": "[qengine] GPU power draw sustained high (>450W avg over 30m)",
+    "type": "metric alert",
+    "query": "avg(last_30m):max:qengine.gpu_power_watts{service:qengine} > 450",
+    "message": "Highest-GPU power averaged >450 W over 30 minutes. Runaway load or thermal trouble brewing \u2014 correlate with temp/utilization on the qengine dashboard.",
+    "tags": [
+      "service:qengine",
+      "severity:warning"
+    ],
+    "options": {
+      "notify_no_data": false,
+      "thresholds": {
+        "critical": 450.0,
+        "warning": 400.0,
+        "ok": 350.0
+      }
+    }
+  }
+]

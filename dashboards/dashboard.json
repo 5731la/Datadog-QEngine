@@ -1,0 +1,417 @@
+{
+  "title": "qengine \u2014 LLM inference",
+  "description": "Throughput, cache, queue, and GPU health for the qengine inference server. Metrics from collector/qengine_exporter.py (DogStatsD gauges, service:qengine).",
+  "layout_type": "fixed",
+  "template_variables": [
+    {
+      "name": "env",
+      "prefix": "env",
+      "defaults": [
+        "*"
+      ]
+    }
+  ],
+  "widgets": [
+    {
+      "autoscale": true,
+      "precision": 1,
+      "requests": [
+        {
+          "aggregator": "last",
+          "formulas": [
+            {
+              "formula": "q1"
+            }
+          ],
+          "queries": [
+            {
+              "aggregator": "avg",
+              "data_source": "metrics",
+              "name": "q1",
+              "query": "avg:qengine.decode_tokens_per_second{service:qengine,$env}"
+            }
+          ],
+          "response_format": "scalar"
+        }
+      ],
+      "title": "Decode throughput",
+      "type": "query_value"
+    },
+    {
+      "autoscale": true,
+      "precision": 0,
+      "requests": [
+        {
+          "aggregator": "last",
+          "conditional_formats": [
+            {
+              "comparator": ">=",
+              "palette": "yellow",
+              "value": 75
+            }
+          ],
+          "formulas": [
+            {
+              "formula": "q1 / query1 * 100",
+              "number_format": {
+                "unit": {
+                  "type": "canonical_unit",
+                  "unit_name": "percent"
+                }
+              }
+            }
+          ],
+          "queries": [
+            {
+              "aggregator": "last",
+              "data_source": "metrics",
+              "name": "q1",
+              "query": "avg:qengine.kv_used_tokens{$env}"
+            },
+            {
+              "aggregator": "last",
+              "data_source": "metrics",
+              "name": "query1",
+              "query": "avg:qengine.kv_pool_tokens{$env}"
+            }
+          ],
+          "response_format": "scalar"
+        }
+      ],
+      "time": {},
+      "title": "KV pool used",
+      "type": "query_value"
+    },
+    {
+      "autoscale": true,
+      "precision": 0,
+      "requests": [
+        {
+          "aggregator": "last",
+          "formulas": [
+            {
+              "formula": "q1 + q2"
+            }
+          ],
+          "queries": [
+            {
+              "aggregator": "last",
+              "data_source": "metrics",
+              "name": "q1",
+              "query": "avg:qengine.active_sequences{service:qengine,$env}"
+            },
+            {
+              "aggregator": "last",
+              "data_source": "metrics",
+              "name": "q2",
+              "query": "avg:qengine.queued_requests{service:qengine,$env}"
+            }
+          ],
+          "response_format": "scalar"
+        }
+      ],
+      "time": {},
+      "title": "Requests in flight",
+      "type": "query_value"
+    },
+    {
+      "legend_size": "2",
+      "markers": [],
+      "requests": [
+        {
+          "display_type": "line",
+          "formulas": [
+            {
+              "formula": "decode"
+            },
+            {
+              "formula": "gen_rate"
+            },
+            {
+              "formula": "prefill_rate"
+            },
+            {
+              "formula": "prompt_rate"
+            }
+          ],
+          "queries": [
+            {
+              "data_source": "metrics",
+              "name": "decode",
+              "query": "avg:qengine.decode_tokens_per_second{service:qengine,$env}"
+            },
+            {
+              "data_source": "metrics",
+              "name": "gen_rate",
+              "query": "avg:qengine.generated_tokens_total_rate{service:qengine,$env}"
+            },
+            {
+              "data_source": "metrics",
+              "name": "prefill_rate",
+              "query": "avg:qengine.prefill_tokens_total_rate{service:qengine,$env}"
+            },
+            {
+              "data_source": "metrics",
+              "name": "prompt_rate",
+              "query": "avg:qengine.prompt_tokens_total_rate{service:qengine,$env}"
+            }
+          ],
+          "response_format": "timeseries"
+        }
+      ],
+      "show_legend": true,
+      "title": "Token throughput (tokens/s)",
+      "type": "timeseries",
+      "yaxis": {
+        "include_zero": false,
+        "label": "",
+        "max": "auto",
+        "min": "auto"
+      }
+    },
+    {
+      "legend_size": "2",
+      "requests": [
+        {
+          "display_type": "line",
+          "formulas": [
+            {
+              "formula": "used"
+            },
+            {
+              "formula": "capacity"
+            }
+          ],
+          "queries": [
+            {
+              "data_source": "metrics",
+              "name": "used",
+              "query": "avg:qengine.kv_used_tokens{service:qengine,$env}"
+            },
+            {
+              "data_source": "metrics",
+              "name": "capacity",
+              "query": "avg:qengine.kv_pool_tokens{service:qengine,$env}"
+            }
+          ],
+          "response_format": "timeseries"
+        }
+      ],
+      "show_legend": true,
+      "title": "KV cache utilization",
+      "type": "timeseries",
+      "yaxis": {
+        "include_zero": true,
+        "label": "tokens",
+        "max": "auto",
+        "min": "auto"
+      }
+    },
+    {
+      "legend_size": "2",
+      "requests": [
+        {
+          "display_type": "line",
+          "formulas": [
+            {
+              "formula": "active"
+            },
+            {
+              "formula": "queued"
+            }
+          ],
+          "queries": [
+            {
+              "data_source": "metrics",
+              "name": "active",
+              "query": "avg:qengine.active_sequences{service:qengine,$env}"
+            },
+            {
+              "data_source": "metrics",
+              "name": "queued",
+              "query": "avg:qengine.queued_requests{service:qengine,$env}"
+            }
+          ],
+          "response_format": "timeseries"
+        }
+      ],
+      "show_legend": true,
+      "title": "Concurrency: active sequences & queued requests",
+      "type": "timeseries",
+      "yaxis": {
+        "include_zero": true,
+        "label": "sequences / requests",
+        "min": "0"
+      }
+    },
+    {
+      "legend_size": "2",
+      "requests": [
+        {
+          "display_type": "line",
+          "formulas": [
+            {
+              "formula": "temp"
+            }
+          ],
+          "queries": [
+            {
+              "data_source": "metrics",
+              "name": "temp",
+              "query": "avg:qengine.gpu_temperature_celsius{service:qengine,$env} by {gpu}"
+            }
+          ],
+          "response_format": "timeseries"
+        }
+      ],
+      "show_legend": true,
+      "title": "GPU temperature (\u00b0C)",
+      "type": "timeseries",
+      "yaxis": {
+        "include_zero": false,
+        "label": "\u00b0C",
+        "max": "auto",
+        "min": "auto"
+      }
+    },
+    {
+      "legend_size": "2",
+      "requests": [
+        {
+          "display_type": "line",
+          "formulas": [
+            {
+              "formula": "power"
+            }
+          ],
+          "queries": [
+            {
+              "data_source": "metrics",
+              "name": "power",
+              "query": "avg:qengine.gpu_power_watts{service:qengine,$env} by {gpu}"
+            }
+          ],
+          "response_format": "timeseries"
+        }
+      ],
+      "show_legend": true,
+      "title": "GPU power draw (W)",
+      "type": "timeseries",
+      "yaxis": {
+        "include_zero": false,
+        "label": "W",
+        "max": "auto",
+        "min": "auto"
+      }
+    },
+    {
+      "legend_size": "2",
+      "requests": [
+        {
+          "display_type": "line",
+          "formulas": [
+            {
+              "formula": "mem / 1073741824"
+            }
+          ],
+          "queries": [
+            {
+              "data_source": "metrics",
+              "name": "mem",
+              "query": "avg:qengine.gpu_memory_used_bytes{service:qengine,$env} by {gpu}"
+            }
+          ],
+          "response_format": "timeseries"
+        }
+      ],
+      "show_legend": true,
+      "title": "GPU memory used (GiB)",
+      "type": "timeseries",
+      "yaxis": {
+        "include_zero": false,
+        "label": "GiB",
+        "max": "auto",
+        "min": "auto"
+      }
+    },
+    {
+      "legend_size": "2",
+      "requests": [
+        {
+          "display_type": "line",
+          "formulas": [
+            {
+              "formula": "util"
+            }
+          ],
+          "queries": [
+            {
+              "data_source": "metrics",
+              "name": "util",
+              "query": "avg:qengine.gpu_utilization_percent{service:qengine,$env} by {gpu}"
+            }
+          ],
+          "response_format": "timeseries"
+        }
+      ],
+      "show_legend": true,
+      "title": "GPU utilization (%)",
+      "type": "timeseries",
+      "yaxis": {
+        "include_zero": true,
+        "label": "%",
+        "max": "100",
+        "min": "0"
+      }
+    },
+    {
+      "requests": [
+        {
+          "formulas": [
+            {
+              "formula": "power"
+            },
+            {
+              "formula": "temp"
+            },
+            {
+              "formula": "mem_gib / 1073741824"
+            },
+            {
+              "formula": "util"
+            }
+          ],
+          "queries": [
+            {
+              "aggregator": "avg",
+              "data_source": "metrics",
+              "name": "power",
+              "query": "avg:qengine.gpu_power_watts{service:qengine,$env} by {gpu}"
+            },
+            {
+              "aggregator": "avg",
+              "data_source": "metrics",
+              "name": "temp",
+              "query": "avg:qengine.gpu_temperature_celsius{service:qengine,$env} by {gpu}"
+            },
+            {
+              "aggregator": "avg",
+              "data_source": "metrics",
+              "name": "mem_gib",
+              "query": "avg:qengine.gpu_memory_used_bytes{service:qengine,$env} by {gpu}"
+            },
+            {
+              "aggregator": "avg",
+              "data_source": "metrics",
+              "name": "util",
+              "query": "avg:qengine.gpu_utilization_percent{service:qengine,$env} by {gpu}"
+            }
+          ],
+          "response_format": "scalar"
+        }
+      ],
+      "title": "Per-GPU snapshot",
+      "type": "query_table"
+    }
+  ]
+}

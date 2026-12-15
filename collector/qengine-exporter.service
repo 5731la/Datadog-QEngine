@@ -1,0 +1,20 @@
+[Unit]
+Description=qengine metrics exporter (scrapes localhost:9393/metrics, sends to local Datadog agent)
+After=network-online.target datadog-agent.service
+Wants=network-online.target
+
+[Service]
+# If the metrics endpoint is not on this node, point QENGINE_METRICS_URL at it.
+Environment=QENGINE_METRICS_URL=http://localhost:9393/metrics
+Environment=POLL_INTERVAL=15
+Environment=DD_TAGS=service:qengine
+ExecStart=/usr/bin/python3 %h/collector/qengine_exporter.py
+Restart=on-failure
+RestartSec=10
+# hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/tmp
+
+[Install]
+WantedBy=default.target
