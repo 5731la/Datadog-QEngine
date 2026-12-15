@@ -9,7 +9,8 @@ qengine exposes a Prometheus endpoint at `http://localhost:9393/metrics`. Instal
 | Path | What it is |
 |------|------------|
 | `collector/qengine_exporter.py` | Scrapes `/metrics`, converts counters to per-second rates, sends gauges to the agent on `127.0.0.1:8125`. |
-| `collector/qengine-exporter.service` | systemd unit for the exporter (adjust the `ExecStart` path to wherever you place the script). |
+| `collector/qengine-exporter.service` | systemd unit for the exporter; runs `/usr/local/bin/qengine_exporter.py`. |
+| `Makefile` | Installs the collector and systemd unit with `make install`. |
 | `dashboards/` | Dashboard + monitor JSON payloads to import into Datadog (see below). |
 
 ## Metric inventory
@@ -45,9 +46,8 @@ Counters are emitted both raw (`*_total`) and as a per-second delta (`*_rate`), 
 # one-off / debug
 DD_TAGS=service:qengine python3 collector/qengine_exporter.py
 
-# systemd (edit ExecStart path first)
-sudo cp collector/qengine-exporter.service /etc/systemd/system/
-sudo systemctl daemon-reload && sudo systemctl enable --now qengine-exporter
+# install the collector and start it as a systemd service
+sudo make install
 ```
 
 Requirements: Python 3 (stdlib only), the collector running on the same node as qengine (so `localhost:9393` resolves), and a Datadog agent listening on UDP `127.0.0.1:8125` (override with `DD_AGENT_HOST` / `DD_AGENT_PORT`).
