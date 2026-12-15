@@ -8,7 +8,7 @@ Wants=network-online.target
 Environment=QENGINE_METRICS_URL=http://localhost:9393/metrics
 Environment=POLL_INTERVAL=15
 Environment=DD_TAGS=service:qengine
-ExecStart=/usr/bin/python3 %h/collector/qengine_exporter.py
+ExecStart=/usr/bin/python3 /usr/local/bin/qengine_exporter.py
 Restart=on-failure
 RestartSec=10
 # hardening
